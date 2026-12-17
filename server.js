@@ -79,7 +79,7 @@ async function componerRetrato(genBuf) {
   const logoH = (await sharp(logo).metadata()).height;
 
   // Tira con los 12 bloques de la guía de marca (sin modificar), abajo a la derecha
-  const tile = 62, gap = 8;
+  const tile = 84, gap = 10;
   const colores = JSON.parse(fs.readFileSync(path.join(ASSETS, 'bloques', 'colores.json'), 'utf8'));
   const piezas = [];
   for (let i = 0; i < 6; i++) {
@@ -111,16 +111,18 @@ app.post('/api/generate', async (req, res) => {
     // Imágenes de referencia de estilo: retrato con bloques AWS y hoja con los bloques originales
     const estilo = leeRef('estilo.jpg'), bloques = leeRef('bloques.png');
 
-    const prompt = 'Use the person in the FIRST attached photo as the only subject.\n'
-      + (estilo ? 'The SECOND attached image is the STYLE REFERENCE: copy its look exactly (do NOT copy the woman\'s identity): a hyper-realistic cinematic close-up profile portrait, '
-        + 'the face turned in profile looking up and toward the left, rim light with magenta and violet glow on the skin, a very dark near-black background with a faint LED dot grid, '
-        + 'and, on the side the person is looking toward, a vertical mosaic of small glowing square blocks that forms a staircase silhouette growing out of the profile of the face and hair, '
-        + 'fading to nothing toward the dark background. The blocks also appear softly reflected on the lenses if the person wears glasses.\n' : '')
+    const prompt = 'IDENTITY IS THE TOP PRIORITY. The FIRST attached photo is the only subject: the output must be the SAME real person, instantly recognizable, only turned to a side profile view (face seen from the side, looking up and toward the left). '
+      + 'Keep exactly the same face shape, jawline, eyes, nose, mouth, eyebrows, skin tone, apparent age, hairstyle and hair color, and glasses (if any). '
+      + 'FACIAL HAIR RULE: copy the facial hair of the photo exactly. If the person has NO beard, mustache or stubble in the photo, the portrait must be completely clean-shaven: NEVER add a beard, mustache, goatee or stubble. Only include facial hair if it is clearly visible in the photo. Do not add or remove glasses, earrings or other accessories. '
+      + 'Realistic skin texture, photographic quality. NOT a cartoon, NOT an illustration.\n'
+      + (estilo ? 'The SECOND attached image is a STYLE REFERENCE for lighting, mood and composition ONLY. Never copy the face, gender, hair, age or facial hair of the person in it. Copy: a hyper-realistic cinematic close-up side-profile portrait, '
+        + 'rim light with magenta and violet glow on the skin, a very dark near-black background with a faint LED dot grid, '
+        + 'and, on the side the person is looking toward, a vertical mosaic of glowing square blocks that forms a staircase silhouette growing out of the profile of the face and hair, '
+        + 'fading to nothing toward the dark background. The blocks are LARGE and clearly visible (each block about 6% of the image width, so only roughly 14 to 16 blocks across the whole width of the frame), never tiny. The blocks also appear softly reflected on the lenses if the person wears glasses.\n' : '')
       + (bloques ? 'The THIRD attached image is the BLOCK SHEET: each block is a square tile with a flat color and ONE black geometric glyph (dots, half circles, quarter arcs, quatrefoils). '
         + 'Use EXACTLY these 12 tiles, same glyphs, same flat colors (orange, yellow, pink, purple, green, brown, mauve, plum, dark orange, dark yellow, dark purple, olive) '
-        + 'and also blue; the glyph is ALWAYS pure black; always include several orange (#FF6200) tiles; never invent new glyphs. Tiles are perfectly square, in a regular grid, with a small neon glow.\n' : '')
-      + 'The person must remain unmistakably the same real person: same face shape, eyes, nose, mouth, eyebrows, skin tone, apparent age, hairstyle, facial hair and glasses (if any). Realistic skin texture, photographic quality. NOT a cartoon, NOT an illustration.\n'
-      + 'Vertical 2:3 composition. Head and shoulders, the face large and filling the right and center of the frame, the block mosaic on the left. Leave the bottom 15% of the frame dark and empty.\n'
+        + 'and also blue; the glyph is ALWAYS pure black; always include several orange (#FF6200) tiles; never invent new glyphs. Tiles are perfectly square, large, sharp, in a regular grid, with a small neon glow.\n' : '')
+      + 'Vertical 2:3 composition. Head and shoulders in side profile, the face large and filling the right and center of the frame, the large block mosaic on the left. Leave the bottom 15% of the frame dark and empty.\n'
       + 'Respectful and family friendly. ABSOLUTELY NO text, letters, numbers, words, captions, watermarks or logos anywhere in the image.';
 
     const img = (buf, mime) => ({ inline_data: { mime_type: mime, data: buf.toString('base64') } });
