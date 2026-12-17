@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construye tu retrato · AWS Foto con IA</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/brand.css">
+<script src="assets/bloques.js"></script>
+<script src="assets/qrious.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+.screen{display:none;min-height:calc(100vh - 90px);padding:10px 16px 60px;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;z-index:2}
+.screen.active{display:flex}
+.display span{color:var(--naranja)}
+.lead{max-width:560px;color:var(--muted);font-size:1.15rem;margin:18px 0 28px}
+
+/* Bienvenida: el retrato de marca ocupa el fondo, el texto a la izquierda */
+#s-welcome{align-items:flex-start;text-align:left;padding:10px clamp(24px,6vw,96px) 70px}
+#s-welcome .txt{max-width:560px;position:relative;z-index:2}
+#s-welcome .go{max-width:440px;width:100%;margin-top:6px}
+#s-welcome .go .bloques{margin-top:22px}
+.hero{position:fixed;inset:0;z-index:0;pointer-events:none;display:none}
+body.welcome .hero{display:block}
+.hero img{position:absolute;right:0;top:0;height:100%;width:78%;object-fit:cover;object-position:62% 40%}
+.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000 0%,#000 26%,rgba(0,0,0,.78) 42%,rgba(0,0,0,0) 72%),linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 22%)}
+.paso{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.paso i{width:28px;height:28px;background-size:100% 100%;opacity:.35}
+.paso i.on{opacity:1}
+
+/* Foto */
+.preview{position:relative;margin:18px auto}
+.preview img{max-height:42vh;border-radius:var(--radius);border:1px solid var(--line)}
+.preview button{position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--naranja);color:#000;font-size:1.2rem;cursor:pointer}
+.guia{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:14px 0 4px;font-size:.92rem;color:var(--muted)}
+.guia span{display:flex;align-items:center;gap:8px}
+.guia i{width:16px;height:16px;flex:none;background-size:100% 100%}
+
+/* Resultado */
+.result{display:flex;gap:40px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.result img{max-height:74vh;max-width:min(92vw,470px);border-radius:var(--radius);box-shadow:0 24px 70px rgba(176,82,255,.28),0 0 0 1px var(--line)}
+.qrbox{background:#fff;color:#000;border-radius:var(--radius);padding:22px;max-width:280px}
+.qrbox p{color:#3a3936}
+.qrbox canvas{width:220px;height:220px;display:block;margin:12px auto}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.modal .card{max-width:680px;max-height:90vh;overflow:auto;text-align:left}
+.modal li{margin:0 0 10px 18px;color:var(--muted)}
+#camBox{position:relative;text-align:center}
+#camVideo{max-width:92vw;max-height:70vh;border-radius:var(--radius);background:#000;transform:scaleX(-1)}
+#count{color:#fff;position:absolute;inset:0;display:none;place-items:center;font-size:9rem;font-weight:300;text-shadow:0 0 30px rgba(0,0,0,.7);pointer-events:none}
+#loading{position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:200;display:none;flex-direction:column;gap:26px;align-items:center;justify-content:center;text-align:center;padding:16px}
+#loading .grid{width:min(60vw,240px)}
+#loadMsg{font-family:var(--font-display);font-size:1.6rem}
+.foot{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.04em;color:var(--muted);pointer-events:none;z-index:3}
+@media(max-width:820px){.hero img{width:100%;opacity:.55}#s-welcome{padding-bottom:90px}}
+</style>
+</head>
+<body class="pattern welcome" oncontextmenu="return false">
+<script src="assets/loader.js"></script>
+<div class="hero"><img src="assets/portada.jpg" alt=""></div>
+<header class="topbar"><img class="logo" src="assets/aws-logo-white.svg" alt="AWS"><span class="eyebrow">Foto con IA</span></header>
+
+<!-- 1. Bienvenida -->
+<section class="screen active" id="s-welcome">
+  <div class="txt">
+    <p class="eyebrow">Activación AWS</p>
+    <h1 class="display" style="margin-top:12px">Construye <span>tu retrato</span></h1>
+    <p class="lead">Tómate una foto y la inteligencia artificial la convertirá en un retrato hecho de bloques AWS. Imprímelo al momento y llévatelo contigo.</p>
+  </div>
+  <div class="card stack go">
+    <label class="check"><input type="checkbox" id="terms"><span>Acepto los <a href="#" id="openTerms">términos y condiciones</a></span></label>
+    <button class="btn block" id="bStart" disabled>Comenzar</button>
+  </div>
+  <div class="bloques" id="tiraW" style="margin-top:26px;--b:clamp(26px,3.2vw,44px)"></div>
+</section>
+
+<!-- 2. Foto -->
+<section class="screen" id="s-photo">
+  <div class="paso" id="paso"></div>
+  <p class="eyebrow">Paso 1 de 1</p>
+  <h1 style="margin-top:8px">Tu <span class="accent">foto</span></h1>
+  <p class="muted" style="margin-top:8px">De perfil o de frente, con buena luz y sin lentes oscuros. Si usas lentes, ¡mejor!</p>
+  <div class="guia"><span><i data-g="0"></i>Buena luz</span><span><i data-g="1"></i>Rostro visible</span><span><i data-g="2"></i>Una sola persona</span></div>
+  <div class="preview" id="prevBox" style="display:none"><img id="prevImg" alt=""><button id="bRemove" title="Quitar">×</button></div>
+  <div class="row center" style="margin-top:18px">
+    <button class="btn" id="bCam">Usar cámara</button>
+    <button class="btn ghost" id="bUpload">Subir foto</button>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+  <div class="row center" style="margin-top:22px">
+    <button class="btn ghost" data-go="s-welcome">Atrás</button>
+    <button class="btn verde" id="bGen" disabled>Crear mi retrato</button>
+  </div>
+</section>
+
+<!-- 3. Resultado -->
+<section class="screen" id="s-result">
+  <h1>¡Listo, <span class="accent">ya eres bloques</span>!</h1>
+  <div class="result">
+    <img id="resImg" alt="Tu retrato AWS">
+    <div class="stack">
+      <div class="qrbox"><h3>Escanea para descargar</h3><canvas id="qr"></canvas><p style="font-size:.9rem">Guárdalo y compártelo desde tu celular</p></div>
+      <button class="btn block" id="bPrint">Imprimir</button>
+      <a class="btn ghost block" id="bDown" download>Descargar</a>
+      <button class="btn ghost block" id="bNew">Crear otro</button>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="mTerms"><div class="card stack">
+  <h2>Términos y condiciones</h2>
+  <ol>
+    <li><b>Consentimiento.</b> Autorizas que se tome tu fotografía y que sea procesada por un modelo de inteligencia artificial generativa para crear una imagen recreativa.</li>
+    <li><b>Uso.</b> La imagen resultante es para uso personal y recreativo dentro de esta activación. Las imágenes se almacenan temporalmente para permitir su descarga y se eliminan al concluir el evento.</li>
+    <li><b>Exhibición.</b> Las imágenes generadas podrán mostrarse en pantallas dentro del espacio del evento.</li>
+    <li><b>Aceptación.</b> Si no estás de acuerdo, por favor no participes.</li>
+  </ol>
+  <button class="btn" id="bCloseTerms">Cerrar</button>
+</div></div>
+
+<div class="modal" id="mCam"><div class="card" id="camBox" style="text-align:center">
+  <video id="camVideo" autoplay playsinline muted></video><div id="count">3</div>
+  <div class="row center" style="margin-top:16px"><button class="btn verde" id="bShot">Tomar foto</button><button class="btn ghost" id="bCamClose">Cerrar</button></div>
+</div></div>
+
+<div id="loading"><div class="grid" id="loadGrid"></div><div id="loadMsg">Colocando bloques…</div><small class="muted">Esto toma unos segundos</small></div>
+<div id="toast"></div>
+<p class="foot">IMAGEN RECREATIVA GENERADA CON IA · © AWS</p>
+
+<script>
+const $ = s => document.querySelector(s);
+let stream = null, inactivity, lastFile = '';
+function toast(m, err){const t=$('#toast');t.textContent=m;t.className=err?'show err':'show';clearTimeout(t._t);t._t=setTimeout(()=>t.className='',4200)}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.body.classList.toggle('welcome',id==='s-welcome');scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+
+// Bloques de marca (los originales de la guía)
+AWSB.tira($('#tiraW'));
+document.querySelectorAll('.guia i').forEach(i=>{const k=[0,1,4][+i.dataset.g];i.style.background=AWSB.css(k)});
+$('#paso').innerHTML=[0,1,2,3].map((k,j)=>`<i class="${j<1?'on':''}" style="background:${AWSB.css(k)}"></i>`).join('');
+
+// 1. Términos
+$('#terms').addEventListener('change',e=>$('#bStart').disabled=!e.target.checked);
+$('#bStart').addEventListener('click',()=>show('s-photo'));
+$('#openTerms').addEventListener('click',e=>{e.preventDefault();$('#mTerms').classList.add('open')});
+$('#bCloseTerms').addEventListener('click',()=>$('#mTerms').classList.remove('open'));
+
+// 2. Foto
+function setPreview(src){$('#prevImg').src=src||'';$('#prevBox').style.display=src?'inline-block':'none';$('#bGen').disabled=!src}
+$('#bRemove').addEventListener('click',()=>{setPreview('');$('#file').value=''});
+$('#bUpload').addEventListener('click',()=>$('#file').click());
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{setPreview(resize(img,img.naturalWidth,img.naturalHeight,false));URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)});
+function resize(src,w,h,mirror){const max=1280,k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');if(mirror){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.9)}
+$('#bCam').addEventListener('click',async()=>{
+  if(!navigator.mediaDevices?.getUserMedia){toast('La cámara requiere HTTPS o localhost',true);return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1280}}});$('#camVideo').srcObject=stream;$('#mCam').classList.add('open')}
+  catch(err){toast({NotFoundError:'No se detectó cámara',NotAllowedError:'Permiso de cámara denegado',NotReadableError:'La cámara está en uso por otra app'}[err.name]||'No se pudo abrir la cámara',true)}
+});
+function closeCam(){$('#mCam').classList.remove('open');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+$('#bCamClose').addEventListener('click',closeCam);
+$('#bShot').addEventListener('click',()=>{
+  let n=3;const el=$('#count');$('#bShot').disabled=true;el.style.display='grid';el.textContent=n;
+  const t=setInterval(()=>{n--;if(n>0){el.textContent=n;return}clearInterval(t);el.style.display='none';$('#bShot').disabled=false;
+    const v=$('#camVideo');setPreview(resize(v,v.videoWidth,v.videoHeight,true));closeCam()},1000);
+});
+
+// Generar
+const MSGS=['Colocando bloques…','Dibujando tu perfil…','Mezclando la paleta…','Encendiendo los bloques…','Ajustando los reflejos…','Casi listo…'];
+$('#bGen').addEventListener('click',async()=>{
+  $('#loading').style.display='flex';$('#loadGrid').innerHTML='';AWSB.cuadricula($('#loadGrid'),5);
+  let i=0;$('#loadMsg').textContent=MSGS[0];const mt=setInterval(()=>$('#loadMsg').textContent=MSGS[++i%MSGS.length],3500);
+  try{
+    const r=await fetch('api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:$('#prevImg').src})});
+    const d=await r.json().catch(()=>({ok:false,error:'Respuesta inválida del servidor'}));
+    if(!d.ok)throw new Error(d.error);
+    await new Promise(res=>{const im=$('#resImg');im.onload=res;im.onerror=res;im.src=d.image});
+    lastFile=d.file;
+    $('#bDown').href=d.image;$('#bDown').download='Retrato-AWS.jpg';
+    new QRious({element:$('#qr'),value:d.page,size:440,level:'M'});
+    show('s-result');
+    if(window.confetti)confetti({particleCount:150,spread:90,origin:{y:.6},colors:AWSB.COLORES.slice(0,5).concat(['#0578FF','#F5F3EF']),shapes:['square']});
+    armInactivity();
+  }catch(e){toast(e.message||'Error al generar la imagen',true)}
+  finally{clearInterval(mt);$('#loading').style.display='none'}
+});
+
+// Reinicio (también automático tras 90 s sin actividad en el resultado)
+function reset(){setPreview('');$('#file').value='';$('#terms').checked=false;$('#bStart').disabled=true;show('s-welcome')}
+function armInactivity(){clearTimeout(inactivity);inactivity=setTimeout(()=>{if($('#s-result').classList.contains('active'))reset()},90000)}
+$('#bNew').addEventListener('click',()=>{clearTimeout(inactivity);reset()});
+$('#bPrint').addEventListener('click',()=>{
+  if(!lastFile)return; armInactivity();
+  let f=document.getElementById('printFrame'); if(f)f.remove();
+  f=document.createElement('iframe'); f.id='printFrame'; f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  f.src='imprimir?f='+encodeURIComponent(lastFile); document.body.appendChild(f);
+});
+</script>
+</body>
+</html>

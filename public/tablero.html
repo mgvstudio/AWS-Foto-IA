@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablero · Construye tu retrato · AWS</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/brand.css">
+<script src="assets/bloques.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<style>
+html,body{height:100%;overflow:hidden;background:#000}
+.tb{height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:1.6vh 1.4vw 1.4vh;gap:1.4vh}
+.head{display:flex;align-items:center;gap:2vw}
+.head .logo{height:7vh}
+.head h1{font-size:4.2vh;letter-spacing:-.02em;line-height:1}
+.head h1 span{color:var(--naranja)}
+.head .sub{font-family:var(--font-mono);font-size:1.5vh;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:.8vh}
+.head .cnt{margin-left:auto;text-align:right}
+.head .cnt b{display:block;font-family:var(--font-display);font-size:5.4vh;font-weight:500;line-height:1;color:var(--naranja)}
+.head .cnt small{font-family:var(--font-mono);font-size:1.4vh;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);gap:1vh;min-height:0;
+  padding:1vh;border-radius:.8vh;background-color:#0a0a0a;background-image:radial-gradient(rgba(176,82,255,.3) 1px,transparent 1.4px);background-size:2.2vh 2.2vh;box-shadow:0 0 0 1px var(--line),0 2vh 6vh rgba(176,82,255,.18)}
+.slot{position:relative;min-height:0;border-radius:.5vh;overflow:hidden;background:rgba(245,243,239,.05);display:grid;place-items:center;perspective:1200px}
+.slot .n{width:42%;aspect-ratio:1;background-size:100% 100%;opacity:.9}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.slot img.in{animation:voltea 1.2s cubic-bezier(.2,1.3,.4,1);z-index:2}
+.slot img.sw{animation:entra 1.1s cubic-bezier(.4,0,.2,1) both}
+.tira{display:flex;gap:.6vh;justify-content:center}
+.tira i{display:block;width:3.4vh;height:3.4vh;background-size:100% 100%}
+@keyframes entra{from{opacity:0;transform:translateX(18%) scale(.96)}to{opacity:1;transform:none}}
+@keyframes voltea{from{transform:rotateY(180deg) scale(1.35);opacity:0}to{transform:none;opacity:1}}
+#spot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1.6vh;z-index:10;
+  background:radial-gradient(circle at 50% 50%,rgba(40,18,70,.97),rgba(0,0,0,.98) 70%)}
+#spot.on{display:flex}
+#spot p{font-family:var(--font-display);font-size:7vh;color:var(--naranja);letter-spacing:-.02em;animation:sube .6s ease both}
+#spot img{height:84vh;border-radius:.8vh;box-shadow:0 4vh 9vh rgba(176,82,255,.35),0 0 0 1px var(--line);animation:pop .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pop{from{transform:scale(.2) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes sube{from{transform:translateY(3vh);opacity:0}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<script src="assets/loader.js"></script>
+<div class="tb">
+  <div class="head">
+    <img class="logo" src="assets/aws-logo-white.svg" alt="AWS">
+    <div><h1>Construye <span>tu retrato</span></h1><div class="sub">Foto con IA · Lo que sea que estés construyendo, estamos listos</div></div>
+    <div class="cnt"><b id="cnt">0</b><small>retratos</small></div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="tira" id="tira"></div>
+</div>
+<div id="spot"><p>¡Nuevo retrato!</p><img id="spotImg" alt=""></div>
+<script>
+// Tablero gigante: se llena con los retratos que se van generando (el más nuevo primero).
+const COLS = 6, ROWS = 2, SLOTS = COLS * ROWS;
+const board = document.getElementById('board');
+board.style.setProperty('--cols', COLS); board.style.setProperty('--rows', ROWS);
+board.innerHTML = Array.from({length: SLOTS}, (_, i) => `<div class="slot"><span class="n" style="background:${AWSB.css(i % 12)}"></span></div>`).join('');
+document.getElementById('tira').innerHTML = AWSB.COLORES.map((c, i) => `<i style="background:${AWSB.css(i)}"></i>`).join('');
+const slots = [...board.children];
+const CADA = 5000; // milisegundos entre cada cambio del loop
+let vistas = null, cola = [], mostrando = false, todas = [], giro = 0;
+
+// Pone una imagen en un espacio: la nueva entra suavemente encima de la anterior
+function pon(s, c, clase) {
+  s.dataset.f = c.f;
+  const n = new Image(); n.alt = '';
+  n.onload = () => {
+    if (s.dataset.f !== c.f) return; // ya llegó otra imagen a este espacio
+    const viejas = [...s.querySelectorAll('img')];
+    n.className = clase; s.appendChild(n);
+    setTimeout(() => viejas.forEach(v => v.remove()), 1300);
+  };
+  n.onerror = () => { if (s.dataset.f === c.f) delete s.dataset.f; };
+  n.src = c.img;
+}
+function pinta(nuevas = new Set(), retraso = 0) {
+  const total = todas.length;
+  slots.forEach((s, i) => {
+    if (i >= total) { delete s.dataset.f; s.querySelectorAll('img').forEach(v => v.remove()); return; }
+    const c = todas[(i + giro) % total];
+    if (s.dataset.f === c.f) return;
+    setTimeout(() => pon(s, c, nuevas.has(c.f) ? 'in' : 'sw'), i * retraso);
+  });
+}
+// Loop: los retratos avanzan un lugar, en cascada
+setInterval(() => {
+  if (mostrando || todas.length < 2) return;
+  giro = (giro + 1) % todas.length;
+  pinta(new Set(), 90);
+}, CADA);
+async function spotlight(c) {
+  const im = document.getElementById('spotImg');
+  await new Promise(r => { im.onload = im.onerror = r; im.src = c.full; });
+  const s = document.getElementById('spot'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
+  if (window.confetti) { confetti({particleCount: 300, spread: 130, startVelocity: 55, scalar: 1.4, origin: {y: .6}, shapes: ['square'], colors: AWSB.COLORES.slice(0, 5).concat(['#0578FF', '#F5F3EF'])}); }
+  await new Promise(r => setTimeout(r, 5500));
+  s.classList.remove('on');
+}
+async function siguiente() {
+  if (mostrando || !cola.length) return;
+  mostrando = true;
+  while (cola.length) await spotlight(cola.shift());
+  mostrando = false;
+}
+async function carga() {
+  try {
+    const d = await (await fetch('api/ultimas', {cache: 'no-store'})).json();
+    document.getElementById('cnt').textContent = d.total;
+    const nuevas = new Set();
+    if (vistas) for (const c of d.cartas) if (!vistas.has(c.f)) { nuevas.add(c.f); cola.unshift(c); }
+    vistas = new Set(d.cartas.map(c => c.f));
+    const cambio = d.cartas.map(c => c.f).join() !== todas.map(c => c.f).join();
+    todas = d.cartas;
+    if (cambio) { giro = 0; pinta(nuevas); }
+    siguiente();
+  } catch (e) { /* reintenta en el siguiente ciclo */ }
+}
+carga(); setInterval(carga, 4000);
+document.addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+npm-debug.log*
+
+# Secretos
+.env
+
+# Retratos generados
+downloads/*
+!downloads/.gitkeep
+
+config.php
+
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Tipografía Ember Modern (AWS; licencia de marca, no se publica)
+public/assets/fonts/
+
+# Por si se copia aquí la versión PHP
+config.local.php
+
+# Material de marca (pesado y con fuentes de licencia comercial; solo local)
+KYNDRYL/
+AWS-nuevo/

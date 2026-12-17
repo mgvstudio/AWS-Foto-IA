@@ -1,0 +1,23 @@
+{
+  "name": "aws-foto-ia",
+  "version": "3.0.0",
+  "description": "AWS · Construye tu retrato: kiosco que convierte tu foto en un retrato de bloques AWS con Gemini",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "Development Factor",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "sharp": "^0.34.5"
+  }
+}

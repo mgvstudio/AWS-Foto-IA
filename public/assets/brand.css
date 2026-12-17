@@ -1,0 +1,118 @@
+/* ==========================================================
+   AWS — sistema visual compartido para activaciones
+   Paleta, bloques y tipografía (Ember Modern) según AWS Brand Guidelines V1.01
+   ========================================================== */
+@font-face{font-family:'Ember Display';font-weight:500;font-display:swap;src:url(fonts/EmberModernDisplayV1.1-Medium.ttf) format('truetype')}
+@font-face{font-family:'Ember Text';font-weight:400;font-display:swap;src:url(fonts/EmberModernTextV1.1-Regular.ttf) format('truetype')}
+@font-face{font-family:'Ember Text';font-weight:500;font-display:swap;src:url(fonts/EmberModernTextV1.1-Medium.ttf) format('truetype')}
+@font-face{font-family:'Ember Mono';font-weight:500;font-display:swap;src:url(fonts/EmberModernMono-Medium.ttf) format('truetype')}
+
+:root{
+  /* Neutros */
+  --blanco:#FFFFFF;
+  --offwhite:#F5F3EF;
+  --negro:#000000;
+  /* Acentos de marca */
+  --naranja:#FF6200;        /* Smile Orange */
+  --naranja-2:#FF7A28;      /* Bright Orange 1 */
+  --amarillo:#F3C300;
+  --rosa:#FF4D8B;
+  --morado:#B052FF;
+  --azul:#0578FF;           /* Prime Blue */
+  --verde:#6EE750;
+  --gris-calido:#7E7A72;
+  /* UI (rampas de producto) */
+  --bg:#000000;
+  --surface:#131313;
+  --surface-2:#1B1A18;
+  --surface-3:#3A3936;
+  --line:rgba(245,243,239,.16);
+  --text:var(--offwhite);
+  --muted:#AEAAA2;
+  --acento:var(--naranja);
+  --acento-suave:rgba(255,98,0,.14);
+  --sombra:0 14px 40px rgba(0,0,0,.55);
+  --radius:6px;
+  --font:'Ember Text','Helvetica Neue',Arial,sans-serif;
+  --font-display:'Ember Display','Ember Text','Helvetica Neue',Arial,sans-serif;
+  --font-mono:'Ember Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:var(--font);font-weight:400;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.45}
+img{max-width:100%;display:block}
+a{color:var(--naranja-2)}
+
+/* Tipografía */
+.display{font-family:var(--font-display);font-weight:500;font-size:clamp(2.6rem,6.4vw,5.2rem);line-height:.98;letter-spacing:-.025em}
+h1{font-family:var(--font-display);font-weight:500;font-size:clamp(2rem,5vw,3.4rem);line-height:1.02;letter-spacing:-.02em}
+h2{font-family:var(--font-display);font-weight:500;font-size:clamp(1.4rem,3vw,2rem);line-height:1.1;letter-spacing:-.015em}
+h3{font-family:var(--font-display);font-weight:500;font-size:1.1rem}
+.eyebrow{font-family:var(--font-mono);font-weight:500;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.accent{color:var(--acento)}
+.muted{color:var(--muted)}
+
+/* Layout */
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;gap:12px;position:relative;z-index:5}
+.topbar .logo{height:44px;width:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--sombra)}
+.stack>*+*{margin-top:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.center{text-align:center;justify-content:center}
+
+/* Botones */
+.btn{appearance:none;border:0;border-radius:999px;padding:14px 32px;font:500 1.02rem var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--naranja);color:#000;transition:transform .15s,background .15s,opacity .15s;text-decoration:none}
+.btn:hover:not(:disabled){transform:translateY(-1px);background:var(--naranja-2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.verde{background:var(--offwhite);color:#000}
+.btn.verde:hover:not(:disabled){background:#fff}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(245,243,239,.45)}
+.btn.ghost:hover:not(:disabled){background:var(--acento-suave);box-shadow:inset 0 0 0 1.5px var(--naranja);color:var(--naranja-2)}
+.btn.sm{padding:8px 16px;font-size:.88rem}
+.btn.block{width:100%}
+
+/* Formularios */
+label.field{display:block;text-align:left}
+label.field span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+input[type=text],input[type=email],input[type=tel],input[type=number],input[type=password],input[type=search],select,textarea{-webkit-appearance:none;appearance:none;width:100%;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);background:#0b0b0b;color:var(--text);font:400 1rem var(--font);outline:none}
+input::placeholder,textarea::placeholder{color:#77736b}
+input:focus,select:focus,textarea:focus{border-color:var(--naranja);box-shadow:0 0 0 3px rgba(255,98,0,.22)}
+.check{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:.92rem;color:var(--muted)}
+.check input{width:20px;height:20px;accent-color:var(--naranja);flex:none;margin-top:2px}
+
+/* Tablas */
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:500;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* Etiquetas */
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:500;background:var(--surface-2);color:var(--text)}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 40px));visibility:hidden;background:var(--offwhite);color:#000;padding:12px 22px;border-radius:var(--radius);font-weight:500;transition:transform .25s;z-index:999;max-width:calc(100% - 32px);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+#toast.err{background:var(--naranja);color:#000}
+
+/* Fondo: rejilla de puntos tipo pantalla LED (como el retrato de marca) */
+.pattern{background-color:#000;background-image:radial-gradient(rgba(176,82,255,.22) 1px,transparent 1.4px),linear-gradient(rgba(245,243,239,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(245,243,239,.035) 1px,transparent 1px);background-size:22px 22px,22px 22px,22px 22px;background-attachment:fixed}
+
+/* Tira de bloques de marca (los 12 bloques de la guía, sin modificar) */
+.bloques{display:flex;gap:6px;flex-wrap:nowrap}
+.bloques i{display:block;width:var(--b,40px);height:var(--b,40px);flex:none;background-size:100% 100%}
+.bloque{display:block;background-size:100% 100%}
+
+/* Banner del evento */
+.banner{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius);box-shadow:0 14px 50px rgba(176,82,255,.25)}
+
+@media (max-width:640px){.topbar{padding:14px 16px}.topbar .logo{height:36px}.card{padding:18px}}
+
+/* Pantalla de carga con el logo AWS y los bloques */
+#kload{position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;transition:opacity .6s ease,visibility .6s}
+#kload .lg{display:flex;flex-direction:column;align-items:center;gap:26px}
+#kload img{width:min(46vw,260px);height:auto;animation:kin .8s cubic-bezier(.2,.9,.3,1) both}
+#kload .bloques{--b:clamp(22px,4vw,34px)}
+#kload .bloques i{opacity:0;animation:kpop .45s cubic-bezier(.2,1.6,.4,1) forwards}
+#kload.out{opacity:0;visibility:hidden}
+@keyframes kin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes kpop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
