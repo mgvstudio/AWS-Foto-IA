@@ -72,12 +72,15 @@ body.welcome .hero{display:block}
   .qrbox{max-width:none}
   .qrbox canvas{width:240px;height:240px}
 }
+.fsbtn{margin-left:auto;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(245,243,239,.06);color:#F5F3EF;cursor:pointer;display:grid;place-items:center;z-index:5}
+.fsbtn:hover{border-color:var(--naranja);color:var(--naranja)}
+.fsbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body class="pattern welcome" oncontextmenu="return false">
 <script src="assets/loader.js"></script>
 <div class="hero"><img src="assets/portada.jpg" alt=""></div>
-<header class="topbar"><img class="logo" src="assets/aws-logo-white.svg" alt="AWS"><span class="eyebrow">Foto con IA</span></header>
+<header class="topbar"><img class="logo" src="assets/aws-logo-white.svg" alt="AWS"><span class="eyebrow">Foto con IA</span><button id="bFull" class="fsbtn" title="Pantalla completa" aria-label="Pantalla completa" hidden></button></header>
 
 <!-- 1. Bienvenida -->
 <section class="screen active" id="s-welcome">
@@ -152,6 +155,15 @@ let stream = null, inactivity, lastFile = '';
 function toast(m, err){const t=$('#toast');t.textContent=m;t.className=err?'show err':'show';clearTimeout(t._t);t._t=setTimeout(()=>t.className='',4200)}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.body.classList.toggle('welcome',id==='s-welcome');scrollTo(0,0)}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+
+// Pantalla completa
+(function(){const b=$('#bFull'),el=document.documentElement,req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!req)return;b.hidden=false;
+  const fs=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  const ico=()=>b.innerHTML=fs()?'<svg viewBox="0 0 24 24"><path d="M9 3v4a2 2 0 0 1-2 2H3M15 3v4a2 2 0 0 0 2 2h4M9 21v-4a2 2 0 0 0-2-2H3M15 21v-4a2 2 0 0 1 2-2h4"/></svg>':'<svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4M21 9V5a2 2 0 0 0-2-2h-4M3 15v4a2 2 0 0 0 2 2h4M21 15v4a2 2 0 0 1-2 2h-4"/></svg>';
+  b.addEventListener('click',()=>{fs()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):req.call(el)});
+  document.addEventListener('fullscreenchange',ico);document.addEventListener('webkitfullscreenchange',ico);ico();
+})();
 
 // Bloques de marca (los originales de la guía)
 AWSB.tira($('#tiraW'));
