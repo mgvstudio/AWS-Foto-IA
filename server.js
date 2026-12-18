@@ -68,7 +68,8 @@ const W = 1200, H = 1800; // 2:3 (se imprime en 4x6 in)
 
 async function componerRetrato(genBuf) {
   // La IA devuelve ~2:3; se recorta a cubrir para asegurar el tamaño exacto
-  const base = await sharp(genBuf).resize(W, H, { fit: 'cover', position: 'centre' }).toBuffer();
+  const base = await sharp(genBuf).resize(W, H, { fit: 'cover', position: 'centre' })
+    .modulate({ brightness: 1.3 }).toBuffer(); // más luz en el retrato (el fondo casi negro apenas cambia)
 
   // Degradado inferior para que el logo siempre se lea y logo AWS (blanco) abajo a la izquierda
   const degradado = Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -115,7 +116,7 @@ app.post('/api/generate', async (req, res) => {
 
     // Cada imagen va etiquetada justo antes para que la IA no confunda cuál es la persona
     const partes = [
-      { text: 'Create a new portrait of ONE specific real person. SUBJECT PHOTO (the only source of the person\'s identity):' },
+      { text: 'Create a new SIDE PROFILE portrait (head seen from the side, facing left) of ONE specific real person. SUBJECT PHOTO (the only source of the person\'s identity):' },
       img(foto, `image/${m[1]}`),
     ];
     if (estilo) partes.push(
@@ -132,13 +133,14 @@ app.post('/api/generate', async (req, res) => {
       + 'Keep their real face: same face shape and width, forehead, jawline and chin, eyes and eyelids, eyebrows, nose shape and size, lips, ears, skin tone, apparent age, gender presentation, body build, hairline, hairstyle, hair length, hair color and volume. Keep moles, freckles and wrinkles. Do not idealize, beautify, slim, rejuvenate or change ethnicity. '
       + 'Accessories: glasses, earrings, piercings and headwear appear ONLY if they are in the SUBJECT PHOTO, with the same shape. Facial hair exactly as in the SUBJECT PHOTO: if they have none, keep them clean-shaven. '
       + 'Keep the clothing of the SUBJECT PHOTO. If the photo shows several people, use only the one closest and largest in the frame.\n'
-      + 'POSE: three-quarter side view looking toward the left and slightly up, with both eyes still visible. Turn the head only moderately, never a full 90-degree profile: if turning further would mean inventing features, stay closer to the angle of the SUBJECT PHOTO. Natural expression, like the one in the photo.\n'
-      + 'LIGHTING: hyper-realistic cinematic close-up, magenta and violet rim light tracing the outline of the face and hair, very dark near-black background with a faint LED dot grid. The face itself stays well lit and sharp, with natural skin color and real skin texture; the colored light must not hide or repaint the features. Photographic quality, NOT a cartoon, NOT an illustration.\n'
-      + (estilo ? 'MOSAIC (essential, the signature of this portrait, clearly prominent): copy the block mosaic of the STYLE LAYOUT. It is a dense, tall staircase of at least 60 glowing square tiles, edge to edge, running from above the top of the head down to below the chin, on the side the person is looking toward. The mosaic sits BEHIND and beside the head: its right edge follows the outer contour of THIS person\'s profile and disappears behind it. No tiles, outlines or overlays are ever drawn on top of the face, skin, beard or hair; its left edge is ragged and fades into the dark background. Each tile is about 6% of the image width, never tiny. Never a small isolated cluster. If they wear glasses, the blocks reflect softly on the lenses.\n' : '')
+      + 'POSE (mandatory): SIDE PROFILE. The person is turned sideways to the camera, head and body rotated a full 90 degrees like a classic profile photograph, only ONE eye visible, facing the LEFT edge of the frame and looking slightly up. The outline of the forehead, nose, lips and chin is clearly silhouetted against the background, one ear is visible, and the far eye and far cheek are completely hidden. A frontal or slightly turned head is WRONG, even though the SUBJECT PHOTO is frontal: re-photograph the same person from their side. Shoulders also angled to the side.\n'
+      + 'LIGHTING: bright, high-key professional studio portrait lighting ON THE FACE: a large soft key light from the front plus fill light, so the whole face is luminous, evenly and generously lit, with no dark side and no heavy shadows over the eyes, nose, mouth or neck. Bright catchlights in the eyes. Exposure clearly brighter than the SUBJECT PHOTO. Magenta and violet appear only as a rim light on the edges of the hair, head and shoulders, never as a color cast on the face. Hair and clothing show visible detail and separate clearly from the background. The background stays very dark with a faint LED dot grid, for contrast.\n'
+      + 'RETOUCH: high-end magazine retouching of the photograph: correct white balance, warm natural skin tone, clean even complexion, reduced shine, under-eye shadows and camera noise, very sharp eyes, crisp detail in hair and beard. Keep natural skin texture and never change the shape or proportion of any feature. Photographic quality, NOT a cartoon, NOT an illustration.\n'
+      + (estilo ? 'MOSAIC (essential, the signature of this portrait, clearly prominent): copy the block mosaic of the STYLE LAYOUT. It is a dense, tall staircase of at least 60 glowing square tiles, edge to edge, running from above the top of the head down to below the chin, on the LEFT half of the image, IN FRONT of the face (the side the nose points to), never behind the back of the head. The mosaic sits BEHIND and beside the head: its right edge follows the outer contour of THIS person\'s profile and disappears behind it. No tiles, outlines or overlays are ever drawn on top of the face, skin, beard or hair; its left edge is ragged and fades into the dark background. Each tile is about 6% of the image width, never tiny. Never a small isolated cluster. If they wear glasses, the blocks reflect softly on the lenses.\n' : '')
       + (bloques ? 'TILES: use EXACTLY the 12 tiles of the BLOCK SHEET, same glyphs and same flat colors (orange, yellow, pink, purple, green, brown, mauve, plum, dark orange, dark yellow, dark purple, olive), and also blue; the glyph is ALWAYS pure black; include several orange (#FF6200) tiles; never invent new glyphs. Perfectly square, sharp, in a regular grid, with a small neon glow.\n' : '')
       + 'FRAMING: vertical 2:3. Head and shoulders, the face large in the center and right of the frame, the block mosaic on the left. Leave the bottom 15% of the frame dark and empty.\n'
       + 'Respectful and family friendly. ABSOLUTELY NO text, letters, numbers, words, captions, watermarks or logos anywhere in the image.\n'
-      + 'Before finishing, compare the face with the SUBJECT PHOTO: it must be clearly the same person.';
+      + 'Before finishing, check all three: (1) it is a true side profile with only one eye visible; (2) the face is brightly lit; (3) it is clearly the same person as in the SUBJECT PHOTO.';
     partes.push({ text: prompt });
 
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
