@@ -108,31 +108,44 @@ app.post('/api/generate', async (req, res) => {
     const foto = Buffer.from(req.body.image.slice(req.body.image.indexOf(',') + 1), 'base64');
     if (!foto.length || foto.length > 10 * 1024 * 1024) return fail('La foto no es válida o pesa más de 10 MB');
 
-    // Imágenes de referencia de estilo: retrato con bloques AWS y hoja con los bloques originales
-    const estilo = leeRef('estilo.jpg'), bloques = leeRef('bloques.png');
-
-    const prompt = 'MOST IMPORTANT RULE: the result must look EXACTLY like the person in the FIRST attached photo, as if it were a real photograph of that same person taken from the side. Anyone who knows them must recognize them immediately. '
-      + 'Reproduce their real face faithfully, do not idealize, beautify, slim, age or change it: same face shape, forehead, jawline and chin, same eyes and eyelids, eyebrows, nose shape and size, lips, ears, skin tone, apparent age, hairstyle, hair color and hair volume, and glasses (if any). '
-      + 'Show the face in side profile (looking up and toward the left), keeping the true profile contour of this person. '
-      + 'FACIAL HAIR RULE: copy the facial hair of the photo exactly. If the person has NO beard, mustache or stubble in the photo, keep them completely clean-shaven: NEVER add a beard, mustache, goatee or stubble. Only include facial hair if it is clearly visible in the photo. Do not add or remove glasses, earrings or other accessories. '
-      + 'LIGHTING: a graphic silhouette-style profile with a crisp, clean outline of the face traced by a bright magenta and violet rim light and deep shadows in the background, BUT the face itself must stay clearly visible and well defined, with real skin texture, eye, nose and lip detail, so the likeness is never lost. Never hide the face in total darkness. '
-      + 'Photographic quality, NOT a cartoon, NOT an illustration.\n'
-      + (estilo ? 'The SECOND attached image is a STYLE REFERENCE for lighting, mood and composition ONLY. Never copy the face, gender, hair, age or facial hair of the person in it. Copy: a hyper-realistic cinematic close-up side-profile portrait, '
-        + 'rim light with magenta and violet glow on the skin, a very dark near-black background with a faint LED dot grid, '
-        + 'and, on the side the person is looking toward, a vertical mosaic of glowing square blocks that forms a staircase silhouette growing out of the profile of the face and hair, '
-        + 'fading to nothing toward the dark background. The blocks are LARGE and clearly visible (each block about 6% of the image width, so only roughly 14 to 16 blocks across the whole width of the frame), never tiny. The blocks also appear softly reflected on the lenses if the person wears glasses.\n' : '')
-      + (bloques ? 'The THIRD attached image is the BLOCK SHEET: each block is a square tile with a flat color and ONE black geometric glyph (dots, half circles, quarter arcs, quatrefoils). '
-        + 'Use EXACTLY these 12 tiles, same glyphs, same flat colors (orange, yellow, pink, purple, green, brown, mauve, plum, dark orange, dark yellow, dark purple, olive) '
-        + 'and also blue; the glyph is ALWAYS pure black; always include several orange (#FF6200) tiles; never invent new glyphs. Tiles are perfectly square, large, sharp, in a regular grid, with a small neon glow.\n' : '')
-      + 'Vertical 2:3 composition. Head and shoulders in side profile, the face large and filling the right and center of the frame, the large block mosaic on the left. Leave the bottom 15% of the frame dark and empty.\n'
-      + 'Respectful and family friendly. ABSOLUTELY NO text, letters, numbers, words, captions, watermarks or logos anywhere in the image.';
-
+    // Imágenes de referencia. La de estilo NO lleva rostro (silueta gris): si se manda la cara de otra persona,
+    // la IA a veces la copia y devuelve a alguien que no es el de la foto.
+    const estilo = leeRef('estilo-sin-rostro.jpg'), bloques = leeRef('bloques.png');
     const img = (buf, mime) => ({ inline_data: { mime_type: mime, data: buf.toString('base64') } });
+
+    // Cada imagen va etiquetada justo antes para que la IA no confunda cuál es la persona
+    const partes = [
+      { text: 'Create a new portrait of ONE specific real person. SUBJECT PHOTO (the only source of the person\'s identity):' },
+      img(foto, `image/${m[1]}`),
+    ];
+    if (estilo) partes.push(
+      { text: 'STYLE LAYOUT (background, block mosaic and composition only; the empty dark area on the right is where the person from the SUBJECT PHOTO goes; the edge of the mosaic there is NOT their profile):' },
+      img(estilo, 'image/jpeg'),
+    );
+    if (bloques) partes.push(
+      { text: 'BLOCK SHEET (the square tiles used to build the mosaic):' },
+      img(bloques, 'image/png'),
+    );
+
+    const prompt = 'INSTRUCTIONS.\n'
+      + 'IDENTITY (most important rule, above any style): the person in the result MUST be the person in the SUBJECT PHOTO, as if the same camera session had photographed them from another angle. Anyone who knows them must recognize them immediately. Never replace them with a different, generic or model-like face. '
+      + 'Keep their real face: same face shape and width, forehead, jawline and chin, eyes and eyelids, eyebrows, nose shape and size, lips, ears, skin tone, apparent age, gender presentation, body build, hairline, hairstyle, hair length, hair color and volume. Keep moles, freckles and wrinkles. Do not idealize, beautify, slim, rejuvenate or change ethnicity. '
+      + 'Accessories: glasses, earrings, piercings and headwear appear ONLY if they are in the SUBJECT PHOTO, with the same shape. Facial hair exactly as in the SUBJECT PHOTO: if they have none, keep them clean-shaven. '
+      + 'Keep the clothing of the SUBJECT PHOTO. If the photo shows several people, use only the one closest and largest in the frame.\n'
+      + 'POSE: three-quarter side view looking toward the left and slightly up, with both eyes still visible. Turn the head only moderately, never a full 90-degree profile: if turning further would mean inventing features, stay closer to the angle of the SUBJECT PHOTO. Natural expression, like the one in the photo.\n'
+      + 'LIGHTING: hyper-realistic cinematic close-up, magenta and violet rim light tracing the outline of the face and hair, very dark near-black background with a faint LED dot grid. The face itself stays well lit and sharp, with natural skin color and real skin texture; the colored light must not hide or repaint the features. Photographic quality, NOT a cartoon, NOT an illustration.\n'
+      + (estilo ? 'MOSAIC (essential, the signature of this portrait, clearly prominent): copy the block mosaic of the STYLE LAYOUT. It is a dense, tall staircase of at least 60 glowing square tiles, edge to edge, running from above the top of the head down to below the chin, on the side the person is looking toward. The mosaic sits BEHIND and beside the head: its right edge follows the outer contour of THIS person\'s profile and disappears behind it. No tiles, outlines or overlays are ever drawn on top of the face, skin, beard or hair; its left edge is ragged and fades into the dark background. Each tile is about 6% of the image width, never tiny. Never a small isolated cluster. If they wear glasses, the blocks reflect softly on the lenses.\n' : '')
+      + (bloques ? 'TILES: use EXACTLY the 12 tiles of the BLOCK SHEET, same glyphs and same flat colors (orange, yellow, pink, purple, green, brown, mauve, plum, dark orange, dark yellow, dark purple, olive), and also blue; the glyph is ALWAYS pure black; include several orange (#FF6200) tiles; never invent new glyphs. Perfectly square, sharp, in a regular grid, with a small neon glow.\n' : '')
+      + 'FRAMING: vertical 2:3. Head and shoulders, the face large in the center and right of the frame, the block mosaic on the left. Leave the bottom 15% of the frame dark and empty.\n'
+      + 'Respectful and family friendly. ABSOLUTELY NO text, letters, numbers, words, captions, watermarks or logos anywhere in the image.\n'
+      + 'Before finishing, compare the face with the SUBJECT PHOTO: it must be clearly the same person.';
+    partes.push({ text: prompt });
+
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GOOGLE_API_KEY },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, img(foto, `image/${m[1]}`), ...(estilo ? [img(estilo, 'image/jpeg')] : []), ...(bloques ? [img(bloques, 'image/png')] : [])] }],
+        contents: [{ parts: partes }],
         generationConfig: { temperature: 0.4, responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '2:3' } },
       }),
       signal: AbortSignal.timeout(150000),
